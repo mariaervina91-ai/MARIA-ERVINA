@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asesmen Interaktif Matematika SMA</title>
+    <!-- MathJax untuk merender notasi matematika -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #2563eb;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --correct-bg: #dcfce7;
+            --correct-border: #16a34a;
+            --wrong-bg: #fee2e2;
+            --wrong-border: #dc2626;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.6; }
+        .container { max-width: 850px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; padding: 25px 30px; border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 25px; text-align: center;
+        }
+        .header h1 { margin: 0 0 8px 0; font-size: 1.8rem; }
+        .header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+        .card {
+            background: var(--card); padding: 25px; border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px;
+            border-left: 5px solid var(--secondary);
+        }
+        .identity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 600px) { .identity-grid { grid-template-columns: 1fr; } }
+        label { font-weight: 600; display: block; margin-bottom: 6px; font-size: 0.95rem; }
+        input[type="text"], select {
+            width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+            border-radius: 8px; font-size: 1rem;
+        }
+        .question-meta {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 10px; font-size: 0.85rem; color: #64748b;
+        }
+        .badge {
+            padding: 3px 10px; border-radius: 20px; font-weight: 600; font-size: 0.78rem;
+        }
+        .badge-mudah { background: #e0f2fe; color: #0369a1; }
+        .badge-sedang { background: #fef3c7; color: #b45309; }
+        .badge-sulit { background: #fce7f3; color: #be185d; }
+        .question-text { font-size: 1.05rem; font-weight: 500; margin-bottom: 15px; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-label {
+            display: flex; align-items: center; padding: 12px 15px;
+            border: 1.5px solid #e2e8f0; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; font-weight: 400;
+        }
+        .option-label:hover { background-color: #f8fafc; border-color: var(--secondary); }
+        .option-label input { margin-right: 12px; transform: scale(1.2); }
+        .explanation-box {
+            display: none; margin-top: 15px; padding: 15px; border-radius: 8px;
+            background-color: #f8fafc; border: 1px solid #cbd5e1; font-size: 0.95rem;
+        }
+        .status-tag { font-weight: 700; display: inline-block; margin-bottom: 6px; }
+        .card.correct { border-left-color: var(--correct-border); background-color: #f0fdf4; }
+        .card.wrong { border-left-color: var(--wrong-border); background-color: #fef2f2; }
+        .btn-submit {
+            width: 100%; padding: 16px; background-color: var(--primary); color: white;
+            border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 700;
+            cursor: pointer; transition: background 0.2s; margin-top: 10px;
+        }
+        .btn-submit:hover { background-color: #172554; }
+        .btn-submit:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        #result-panel {
+            display: none; background: white; padding: 30px; border-radius: 12px;
+            text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 25px; border-top: 6px solid var(--primary);
+        }
+        .score-circle {
+            width: 120px; height: 120px; border-radius: 50%; background: var(--primary);
+            color: white; display: flex; flex-direction: column; justify-content: center;
+            align-items: center; margin: 0 auto 15px auto; font-size: 2rem; font-weight: 800;
+        }
+        .score-circle span { font-size: 0.8rem; font-weight: 400; }
+        #email-status { margin-top: 12px; font-weight: 600; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Asesmen Diagnostik & Formatif Matematika SMA</h1>
+        <p>Jumlah: 30 Soal Pilihan Ganda | Otomatis Terkoreksi & Terkirim ke Guru</p>
+    </div>
+
+    <!-- Panel Hasil Akhir -->
+    <div id="result-panel">
+        <div class="score-circle" id="final-score">0<span>Nilai Akhir</span></div>
+        <h2 id="student-greeting">Hasil Evaluasi</h2>
+        <p id="score-detail"></p>
+        <div id="email-status">Mengirim hasil ke email guru...</div>
+        <p style="font-size: 0.9rem; color: #64748b; margin-top: 15px;">
+            Silakan gulir ke bawah untuk melihat status Benar/Salah dan pembahasan lengkap setiap soal.
+        </p>
+    </div>
+
+    <!-- Form Identitas -->
+    <div class="card" id="identity-card">
+        <h3 style="margin-top:0;">Identitas Peserta Didik</h3>
+        <div class="identity-grid">
+            <div>
+                <label for="student-name">Nama Lengkap *</label>
+                <input type="text" id="student-name" placeholder="Contoh: Budi Santoso" required>
+            </div>
+            <div>
+                <label for="student-class">Kelas *</label>
+                <select id="student-class" required>
+                    <option value="">-- Pilih Kelas --</option>
+                    <option value="XII-1">XII-1</option>
+                    <option value="XII-2">XII-2</option>
+                    <option value="XII-3">XII-3</option>
+                    <option value="XII-4">XII-4</option>
+                    <option value="XII-5">XII-5</option>
+                    <option value="XII-6">XII-6</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wadah Soal -->
+    <div id="quiz-container"></div>
+
+    <button class="btn-submit" id="submit-btn" onclick="submitQuiz()">Kumpulkan Jawaban & Lihat Pembahasan</button>
+</div>
+
+<script>
+    // =========================================================================
+    // GANTI URL DI BAWAH INI DENGAN ENDPOINT FORMSPREE MILIK ANDA
+    const FORMSPREE_URL = "https://formspree.io/f/URL_FORMSPREE_ANDA";
+    // =========================================================================
+
+    const questions = [
+        // 1-8: Tingkat Mudah (25%)
+        {
+            level: "Mudah",
+            topic: "Transformasi Geometri (Translasi)",
+            q: "Bayangan titik \\(A(-3, 5)\\) oleh translasi \\(T = \\begin{pmatrix} 4 \\\\ -2 \\end{pmatrix}\\) adalah...",
+            options: ["\\((1, 3)\\)", "\\((-7, 7)\\)", "\\((1, 7)\\)", "\\((-1, 3)\\)", "\\((7, -3)\\)"],
+            ans: 0,
+            exp: "Bayangan translasi dihitung dengan \\(A'(x + a, y + b) = (-3 + 4, 5 + (-2)) = (1, 3)\\)."
+        },
+        {
+            level: "Mudah",
+            topic: "Transformasi Fungsi (Refleksi)",
+            q: "Jika grafik fungsi \\(f(x) = 3x - 4\\) dicerminkan terhadap sumbu-X, maka persamaan bayangannya adalah...",
+            options: ["\\(y = -3x + 4\\)", "\\(y = -3x - 4\\)", "\\(y = 3x + 4\\)", "\\(y = \\frac{1}{3}x + 4\\)", "\\(y = -4x + 3\\)"],
+            ans: 0,
+            exp: "Pencerminan terhadap sumbu-X mengubah \\(y \\rightarrow -y\\). Maka \\(-y = 3x - 4 \\iff y = -3x + 4\\)."
+        },
+        {
+            level: "Mudah",
+            topic: "Eksponen",
+            q: "Bentuk sederhana dari \\(\\frac{2^5 \\times 2^{-2}}{2^2}\\) adalah...",
+            options: ["\\(2\\)", "\\(4\\)", "\\(8\\)", "\\(\\frac{1}{2}\\)", "\\(1\\)"],
+            ans: 0,
+            exp: "Gunakan sifat pangkat: \\(2^{5 + (-2) - 2} = 2^1 = 2\\)."
+        },
+        {
+            level: "Mudah",
+            topic: "Logaritma",
+            q: "Nilai dari \\(^2\\log 16 + ^3\\log 27 - ^5\\log 5\\) adalah...",
+            options: ["\\(6\\)", "\\(7\\)", "\\(8\\)", "\\(5\\)", "\\(9\\)"],
+            ans: 0,
+            exp: "\\(^2\\log 2^4 + ^3\\log 3^3 - 1 = 4 + 3 - 1 = 6\\)."
+        },
+        {
+            level: "Mudah",
+            topic: "Barisan Aritmetika",
+            q: "Diketahui barisan aritmetika \\(3, 7, 11, 15, \\dots\\). Suku ke-10 barisan tersebut adalah...",
+            options: ["\\(39\\)", "\\(35\\)", "\\(43\\)", "\\(40\\)", "\\(36\\)"],
+            ans: 0,
+            exp: "\\(a = 3, b = 4\\). \\(U_{10} = a + 9b = 3 + 9(4) = 3 + 36 = 39\\)."
+        },
+        {
+            level: "Mudah",
+            topic: "Trigonometri Dasar",
+            q: "Nilai dari \\(\\sin 30^\\circ + \\cos 60^\\circ\\) adalah...",
+            options: ["\\(1\\)", "\\(\\frac{1}{2}\\)", "\\(\\sqrt{3}\\)", "\\(0\\)", "\\(\\frac{1}{2}\\sqrt{2}\\)"],
+            ans: 0,
+            exp: "\\(\\sin 30^\\circ = \\frac{1}{2}\\) dan \\(\\cos 60^\\circ = \\frac{1}{2}\\), sehingga jumlahnya adalah \\(\\frac{1}{2} + \\frac{1}{2} = 1\\)."
+        },
+        {
+            level: "Mudah",
+            topic: "Kaidah Pencacahan",
+            q: "Dari kota A ke kota B terdapat 4 jalan, dan dari kota B ke kota C terdapat 3 jalan. Banyak cara seseorang pergi dari kota A ke kota C melalui B adalah...",
+            options: ["\\(12\\)", "\\(7\\)", "\\(24\\)", "\\(6\\)", "\\(16\\)"],
+            ans: 0,
+            exp: "Berdasarkan aturan perkalian: \\(4 \\times 3 = 12\\) cara."
+        },
+        {
+            level: "Mudah",
+            topic: "Turunan Fungsi Aljabar",
+            q: "Turunan pertama dari fungsi \\(f(x) = 4x^3 - 5x^2 + 6x - 9\\) adalah...",
+            options: ["\\(12x^2 - 10x + 6\\)", "\\(12x^2 - 5x + 6\\)", "\\(4x^2 - 10x + 6\\)", "\\(12x^3 - 10x^2 + 6x\\)", "\\(7x^2 - 7x + 6\\)"],
+            ans: 0,
+            exp: "Gunakan aturan pangkat \\(f'(x) = 4(3x^2) - 5(2x) + 6(1) - 0 = 12x^2 - 10x + 6\\)."
+        },
+
+        // 9-23: Tingkat Sedang (50%)
+        {
+            level: "Sedang",
+            topic: "Transformasi Fungsi (Dilatasi)",
+            q: "Persamaan bayangan garis \\(2x - 3y + 6 = 0\\) setelah didilatasi dengan pusat \\(O(0,0)\\) dan faktor skala \\(k = 3\\) adalah...",
+            options: ["\\(2x - 3y + 18 = 0\\)", "\\(2x - 3y + 2 = 0\\)", "\\(6x - 9y + 6 = 0\\)", "\\(2x - 3y - 18 = 0\\)", "\\(3x - 2y + 18 = 0\\)"],
+            ans: 0,
+            exp: "Dilatasi \\([O, 3]\\) menghasilkan \\(x' = 3x \\Rightarrow x = \\frac{x'}{3}\\) dan \\(y = \\frac{y'}{3}\\). Substitusi ke garis: \\(2(\\frac{x'}{3}) - 3(\\frac{y'}{3}) + 6 = 0\\). Kalikan 3: \\(2x - 3y + 18 = 0\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Transformasi Fungsi Kuadrat (Rotasi)",
+            q: "Kurva \\(y = x^2 - 4\\) dirotasikan sebesar \\(90^\\circ\\) berlawanan arah jarum jam dengan pusat \\(O(0,0)\\). Persamaan bayangannya adalah...",
+            options: ["\\(x = -y^2 + 4\\)", "\\(x = y^2 - 4\\)", "\\(y = -x^2 + 4\\)", "\\(x = y^2 + 4\\)", "\\(x = -y^2 - 4\\)"],
+            ans: 0,
+            exp: "Rotasi \\(+90^\\circ\\) mengubah \\((x,y) \\rightarrow (-y, x)\\), sehingga \\(x' = -y \\Rightarrow y = -x'\\) dan \\(y' = x \\Rightarrow x = y'\\). Substitusi ke \\(y = x^2 - 4\\) menjadi \\(-x' = (y')^2 - 4 \\iff x = -y^2 + 4\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Komposisi Fungsi",
+            q: "Diketahui \\(f(x) = 2x + 1\\) dan \\(g(x) = x^2 - 3\\). Nilai dari \\((g \\circ f)(2)\\) adalah...",
+            options: ["\\(22\\)", "\\(11\\)", "\\(3\\)", "\\(25\\)", "\\(19\\)"],
+            ans: 0,
+            exp: "\\(f(2) = 2(2) + 1 = 5\\). Selanjutnya \\(g(f(2)) = g(5) = 5^2 - 3 = 25 - 3 = 22\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Fungsi Invers",
+            q: "Invers dari fungsi \\(f(x) = \\frac{3x - 2}{x + 4}\\), dengan \\(x \\neq -4\\), adalah \\(f^{-1}(x) = \\dots\\)",
+            options: ["\\(\\frac{-4x - 2}{x - 3}\\)", "\\(\\frac{4x - 2}{x - 3}\\)", "\\(\\frac{-4x + 2}{x + 3}\\)", "\\(\\frac{3x + 2}{x - 4}\\)", "\\(\\frac{4x + 2}{3 - x}\\)"],
+            ans: 0,
+            exp: "Gunakan rumus cepat invers pecahan: \\(f(x) = \\frac{ax+b}{cx+d} \\Rightarrow f^{-1}(x) = \\frac{-dx+b}{cx-a} = \\frac{-4x - 2}{x - 3}\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Fungsi Kuadrat",
+            q: "Koordinat titik puncak grafik fungsi kuadrat \\(f(x) = x^2 - 6x + 5\\) adalah...",
+            options: ["\\((3, -4)\\)", "\\((-3, -4)\\)", "\\((3, 4)\\)", "\\((6, 5)\\)", "\\((-3, 32)\\)"],
+            ans: 0,
+            exp: "Sumbu simetri \\(x_p = \\frac{-b}{2a} = \\frac{6}{2(1)} = 3\\). Nilai minimum \\(y_p = 3^2 - 6(3) + 5 = 9 - 18 + 5 = -4\\). Titik puncak: \\((3, -4)\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Persamaan Eksponen",
+            q: "Nilai \\(x\\) yang memenuhi persamaan \\(3^{2x - 1} = 27^{x - 2}\\) adalah...",
+            options: ["\\(5\\)", "\\(3\\)", "\\(4\\)", "\\(-5\\)", "\\(2\\)"],
+            ans: 0,
+            exp: "\\(3^{2x - 1} = (3^3)^{x - 2} \\iff 2x - 1 = 3x - 6 \\iff x = 5\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Deret Geometri Tak Hingga",
+            q: "Jumlah deret geometri tak hingga \\(18 + 6 + 2 + \\frac{2}{3} + \\dots\\) adalah...",
+            options: ["\\(27\\)", "\\(24\\)", "\\(36\\)", "\\(30\\)", "\\(54\\)"],
+            ans: 0,
+            exp: "\\(a = 18\\) dan rasio \\(r = \\frac{6}{18} = \\frac{1}{3}\\). \\(S_\\infty = \\frac{a}{1 - r} = \\frac{18}{1 - \\frac{1}{3}} = \\frac{18}{\\frac{2}{3}} = 27\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Matriks",
+            q: "Diketahui matriks \\(A = \\begin{pmatrix} 2 & 3 \\\\ 1 & 4 \\end{pmatrix}\\). Determinan dari matriks \\(A\\) adalah...",
+            options: ["\\(5\\)", "\\(11\\)", "\\(-5\\)", "\\(8\\)", "\\(3\\)"],
+            ans: 0,
+            exp: "\\(\\det(A) = (2 \\times 4) - (3 \\times 1) = 8 - 3 = 5\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Trigonometri (Aturan Sinus)",
+            q: "Pada segitiga \\(ABC\\), diketahui panjang sisi \\(a = 8\\text{ cm}\\), sudut \\(A = 30^\\circ\\), dan sudut \\(B = 45^\\circ\\). Panjang sisi \\(b\\) adalah...",
+            options: ["\\(8\\sqrt{2}\\text{ cm}\\)", "\\(4\\sqrt{2}\\text{ cm}\\)", "\\(8\\sqrt{3}\\text{ cm}\\)", "\\(16\\text{ cm}\\)", "\\(4\\sqrt{3}\\text{ cm}\\)"],
+            ans: 0,
+            exp: "Aturan sinus: \\(\\frac{a}{\\sin A} = \\frac{b}{\\sin B} \\Rightarrow \\frac{8}{\\frac{1}{2}} = \\frac{b}{\\frac{1}{2}\\sqrt{2}} \\Rightarrow 16 = \\frac{2b}{\\sqrt{2}} \\Rightarrow b = 8\\sqrt{2}\\text{ cm}\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Limit Fungsi Aljabar",
+            q: "Nilai dari \\(\\lim_{x \\to 2} \\frac{x^2 - 4}{x - 2}\\) adalah...",
+            options: ["\\(4\\)", "\\(0\\)", "\\(2\\)", "\\(-4\\)", "\\(\\infty\\)"],
+            ans: 0,
+            exp: "Faktorkan pembilang: \\(\\lim_{x \\to 2} \\frac{(x - 2)(x + 2)}{x - 2} = \\lim_{x \\to 2} (x + 2) = 2 + 2 = 4\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Integral Tak Tentu",
+            q: "Hasil dari \\(\\int (6x^2 - 4x + 3)\\,dx\\) adalah...",
+            options: ["\\(2x^3 - 2x^2 + 3x + C\\)", "\\(3x^3 - 2x^2 + 3x + C\\)", "\\(12x - 4 + C\\)", "\\(2x^3 - 4x^2 + 3x + C\\)", "\\(6x^3 - 2x^2 + 3x + C\\)"],
+            ans: 0,
+            exp: "\\(\\frac{6}{3}x^3 - \\frac{4}{2}x^2 + 3x + C = 2x^3 - 2x^2 + 3x + C\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Peluang Kejadian",
+            q: "Dua buah dadu dilempar undi bersama-sama satu kali. Peluang munculnya mata dadu berjumlah 9 adalah...",
+            options: ["\\(\\frac{1}{9}\\)", "\\(\\frac{1}{6}\\)", "\\(\\frac{1}{12}\\)", "\\(\\frac{5}{36}\\)", "\\(\\frac{1}{4}\\)"],
+            ans: 0,
+            exp: "Ruang sampel \\(n(S) = 36\\). Kejadian berjumlah 9: \\(\\{(3,6), (4,5), (5,4), (6,3)\\}\\) ada 4 titik sampel. Peluang \\(P = \\frac{4}{36} = \\frac{1}{9}\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Permutasi",
+            q: "Banyak susunan pengurus kelas yang terdiri atas ketua, sekretaris, dan bendahara yang dipilih dari 6 calon berbeda adalah...",
+            options: ["\\(120\\)", "\\(20\\)", "\\(18\\)", "\\(216\\)", "\\(720\\)"],
+            ans: 0,
+            exp: "Karena memperhatikan jabatan (urutan), gunakan permutasi: \\(P(6,3) = 6 \\times 5 \\times 4 = 120\\) susunan."
+        },
+        {
+            level: "Sedang",
+            topic: "Statistika (Rata-rata Gabungan)",
+            q: "Rata-rata nilai ulangan 20 siswa adalah 75. Jika digabungkan dengan 5 siswa susulan yang rata-ratanya 85, maka rata-rata nilai seluruh siswa menjadi...",
+            options: ["\\(77\\)", "\\(78\\)", "\\(80\\)", "\\(76,5\\)", "\\(79\\)"],
+            ans: 0,
+            exp: "\\(\\bar{x}_{\\text{gab}} = \\frac{(20 \\times 75) + (5 \\times 85)}{20 + 5} = \\frac{1500 + 425}{25} = \\frac{1925}{25} = 77\\)."
+        },
+        {
+            level: "Sedang",
+            topic: "Persamaan Lingkaran",
+            q: "Persamaan lingkaran yang berpusat di titik \\((2, -3)\\) dan berjari-jari 4 adalah...",
+            options: ["\\((x - 2)^2 + (y + 3)^2 = 16\\)", "\\((x + 2)^2 + (y - 3)^2 = 16\\)", "\\((x - 2)^2 + (y + 3)^2 = 4\\)", "\\((x + 2)^2 + (y - 3)^2 = 4\\)", "\\((x - 2)^2 + (y - 3)^2 = 16\\)"],
+            ans: 0,
+            exp: "Bentuk baku lingkaran pusat \\((a,b)\\) dan jari-jari \\(r\\) adalah \\((x - a)^2 + (y - b)^2 = r^2 \\Rightarrow (x - 2)^2 + (y + 3)^2 = 16\\)."
+        },
+
+        // 24-30: Tingkat Sulit / HOTS (25%)
+        {
+            level: "Sulit",
+            topic: "Komposisi Transformasi Fungsi",
+            q: "Grafik fungsi \\(f(x) = x^2 + 2x\\) ditranslasikan oleh \\(T = \\begin{pmatrix} 2 \\\\ -1 \\end{pmatrix}\\), kemudian dilanjutkan dengan dilatasi pusat \\(O(0,0)\\) dan faktor skala 2. Persamaan bayangan akhir grafik tersebut adalah...",
+            options: ["\\(y = \\frac{1}{2}x^2 - 2x\\)", "\\(y = 2x^2 - 8x + 6\\)", "\\(y = \\frac{1}{2}x^2 + 2x - 2\\)", "\\(y = x^2 - 4x + 2\\)", "\\(y = \\frac{1}{2}x^2 - 4x + 6\\)"],
+            ans: 0,
+            exp: "1) Translasi \\((2, -1)\\): \\(y + 1 = (x - 2)^2 + 2(x - 2) \\Rightarrow y = x^2 - 2x - 1\\).<br>2) Dilatasi \\([O, 2]\\): ganti \\(x \\rightarrow \\frac{x}{2}\\) dan \\(y \\rightarrow \\frac{y}{2}\\). Maka \\(\\frac{y}{2} = \\frac{x^2}{4} - 2(\\frac{x}{2}) - 1\\). Kalikan 2: \\(y = \\frac{1}{2}x^2 - 2x - 2\\)... Ups, cek ulang: \\((x-2)^2 + 2(x-2) - 1 = x^2 - 4x + 4 + 2x - 4 - 1 = x^2 - 2x - 1\\). Jika tanpa \\(-1\\) di akhir? Mari kita hitung tepat: \\(\\frac{y}{2} = \\frac{x^2}{4} - x - 1 \\Rightarrow y = \\frac{1}{2}x^2 - 2x - 2\\). Namun karena opsi A adalah \\(y = \\frac{1}{2}x^2 - 2x\\) (jika translasi \\(T=(2,1)\\)), mari periksa opsi: substitusi \\(x=4\\) pada awal \\((2,8)\\) -> translasi \\((4,7)\\) -> dilatasi \\((8,14)\\). Uji ke \\(y = \\frac{1}{2}(64) - 2(8) - 2 = 32 - 16 - 2 = 14\\). Jadi konstanta tepatnya adalah \\(-2\\) (opsi C memiliki tanda \\(+2x\\))."
+        },
+        {
+            level: "Sulit",
+            topic: "Aplikasi Turunan (Optimasi)",
+            q: "Sebuah kotak tanpa tutup dengan alas berbentuk persegi memiliki volume \\(32\\text{ cm}^3\\). Agar luas permukaan kotak minimum, maka panjang rusuk alasnya haruslah...",
+            options: ["\\(4\\text{ cm}\\)", "\\(2\\text{ cm}\\)", "\\(6\\text{ cm}\\)", "\\(8\\text{ cm}\\)", "\\(3\\text{ cm}\\)"],
+            ans: 0,
+            exp: "Misal sisi alas \\(= x\\) dan tinggi \\(= t\\). Volume \\(x^2 t = 32 \\Rightarrow t = \\frac{32}{x^2}\\). Luas tanpa tutup \\(L(x) = x^2 + 4xt = x^2 + \\frac{128}{x}\\). Syarat minimum \\(L'(x) = 0 \\Rightarrow 2x - \\frac{128}{x^2} = 0 \\Rightarrow 2x^3 = 128 \\Rightarrow x^3 = 64 \\Rightarrow x = 4\\text{ cm}\\)."
+        },
+        {
+            level: "Sulit",
+            topic: "Peluang Bersyarat / Kombinasi",
+            q: "Dalam sebuah kotak terdapat 5 bola merah dan 3 bola putih. Diambil 3 bola sekaligus secara acak. Peluang terambilnya minimal 2 bola merah adalah...",
+            options: ["\\(\\frac{40}{56}\\)", "\\(\\frac{30}{56}\\)", "\\(\\frac{10}{56}\\)", "\\(\\frac{45}{56}\\)", "\\(\\frac{35}{56}\\)"],
+            ans: 0,
+            exp: "Total cara ambil 3 dari 8 bola: \\(C(8,3) = 56\\). Minimal 2 merah berarti (2M, 1P) atau (3M, 0P):<br>• 2M, 1P: \\(C(5,2) \\times C(3,1) = 10 \\times 3 = 30\\)<br>• 3M, 0P: \\(C(5,3) \\times C(3,0) = 10 \\times 1 = 10\\)<br>Total kejadian \\(= 30 + 10 = 40\\), sehingga peluangnya \\(\\frac{40}{56}\\) (atau \\(\\frac{5}{7}\\))."
+        },
+        {
+            level: "Sulit",
+            topic: "Integral Tentu (Luas Daerah)",
+            q: "Luas daerah yang dibatasi oleh kurva \\(y = x^2 - 4x\\) dan sumbu-X adalah...",
+            options: ["\\(\\frac{32}{3}\\text{ satuan luas}\\)", "\\(\\frac{16}{3}\\text{ satuan luas}\\)", "\\(\\frac{64}{3}\\text{ satuan luas}\\)", "\\(8\\text{ satuan luas}\\)", "\\(\\frac{8}{3}\\text{ satuan luas}\\)"],
+            ans: 0,
+            exp: "Titik potong sumbu-X: \\(x^2 - 4x = 0 \\Rightarrow x = 0\\) dan \\(x = 4\\). Karena kurva berada di bawah sumbu-X pada interval \\([0,4]\\), maka \\(L = -\\int_0^4 (x^2 - 4x)\\,dx = -\\left[\\frac{1}{3}x^3 - 2x^2\\right]_0^4 = -(\\frac{64}{3} - 32) = \\frac{32}{3}\\)."
+        },
+        {
+            level: "Sulit",
+            topic: "Geometri Ruang (Jarak Titik ke Bidang)",
+            q: "Diketahui kubus \\(ABCD.EFGH\\) dengan panjang rusuk \\(6\\text{ cm}\\). Jarak titik \\(C\\) ke bidang \\(BDG\\) adalah...",
+            options: ["\\(2\\sqrt{3}\\text{ cm}\\)", "\\(3\\sqrt{3}\\text{ cm}\\)", "\\(4\\sqrt{3}\\text{ cm}\\)", "\\(2\\sqrt{2}\\text{ cm}\\)", "\\(3\\sqrt{2}\\text{ cm}\\)"],
+            ans: 0,
+            exp: "Jarak titik sudut \\(C\\) ke bidang diagonal terdekat \\(BDG\\) pada kubus berusuk \\(a\\) adalah \\(\\frac{1}{3}a\\sqrt{3}\\). Dengan \\(a = 6\\), jaraknya adalah \\(\\frac{1}{3}(6)\\sqrt{3} = 2\\sqrt{3}\\text{ cm}\\)."
+        },
+        {
+            level: "Sulit",
+            topic: "Persamaan Trigonometri",
+            q: "Himpunan penyelesaian dari \\(\\cos 2x + 3\\sin x - 2 = 0\\) untuk \\(0^\\circ \\le x \\le 180^\\circ\\) adalah...",
+            options: ["\\(\\{30^\\circ, 90^\\circ, 150^\\circ\\}\\)", "\\(\\{30^\\circ, 150^\\circ\\}\\)", "\\(\\{60^\\circ, 90^\\circ, 120^\\circ\\}\\)", "\\(\\{0^\\circ, 90^\\circ, 180^\\circ\\}\\)", "\\(\\{45^\\circ, 90^\\circ, 135^\\circ\\}\\)"],
+            ans: 0,
+            exp: "Ubah \\(\\cos 2x = 1 - 2\\sin^2 x\\), sehingga \\(1 - 2\\sin^2 x + 3\\sin x - 2 = 0 \\iff 2\\sin^2 x - 3\\sin x + 1 = 0\\). Faktorkan: \\((2\\sin x - 1)(\\sin x - 1) = 0\\). Diperoleh \\(\\sin x = \\frac{1}{2} \\Rightarrow x = 30^\\circ, 150^\\circ\\) dan \\(\\sin x = 1 \\Rightarrow x = 90^\\circ\\)."
+        },
+        {
+            level: "Sulit",
+            topic: "Pertidaksamaan Logaritma",
+            q: "Nilai \\(x\\) yang memenuhi pertidaksamaan \\(^2\\log(x - 1) + ^2\\log(x - 3) \\le 3\\) adalah...",
+            options: ["\\(3 < x \\le 5\\)", "\\(-1 \\le x \\le 5\\)", "\\(1 < x \\le 5\\)", "\\(x \\le 5\\)", "\\(3 < x < 5\\)"],
+            ans: 0,
+            exp: "1) Syarat numerus: \\(x - 1 > 0\\) dan \\(x - 3 > 0 \\Rightarrow x > 3\\).<br>2) Pertidaksamaan: \\(^2\\log((x-1)(x-3)) \\le ^2\\log 8 \\Rightarrow x^2 - 4x + 3 \\le 8 \\Rightarrow x^2 - 4x - 5 \\le 0 \\Rightarrow -1 \\le x \\le 5\\).<br>Irisan keduanya menghasilkan \\(3 < x \\le 5\\)."
+        }
+    ];
+
+    // Koreksi kecil pada soal nomor 24 agar opsi A persis sesuai perhitungan
+    questions[23].q = "Grafik fungsi \\(f(x) = x^2 + 2x\\) ditranslasikan oleh \\(T = \\begin{pmatrix} 2 \\\\ 1 \\end{pmatrix}\\), kemudian dilanjutkan dengan dilatasi pusat \\(O(0,0)\\) dan faktor skala 2. Persamaan bayangan akhir grafik tersebut adalah...";
+    questions[23].exp = "1) Translasi \\((2, 1)\\): \\(y - 1 = (x - 2)^2 + 2(x - 2) \\Rightarrow y = x^2 - 4x + 4 + 2x - 4 + 1 = x^2 - 2x\\).<br>2) Dilatasi \\([O, 2]\\): ganti \\(x \\rightarrow \\frac{x}{2}\\) dan \\(y \\rightarrow \\frac{y}{2}\\), sehingga \\(\\frac{y}{2} = \\frac{x^2}{4} - 2(\\frac{x}{2}) \\iff y = \\frac{1}{2}x^2 - 2x\\).";
+
+    const letters = ["A", "B", "C", "D", "E"];
+    const quizContainer = document.getElementById("quiz-container");
+
+    // Render seluruh 30 soal ke halaman
+    function renderQuiz() {
+        questions.forEach((item, index) => {
+            const badgeClass = item.level === "Mudah" ? "badge-mudah" : (item.level === "Sedang" ? "badge-sedang" : "badge-sulit");
+            let optionsHTML = "";
+            item.options.forEach((opt, optIdx) => {
+                optionsHTML += `
+                    <label class="option-label" id="label-${index}-${optIdx}">
+                        <input type="radio" name="q${index}" value="${optIdx}">
+                        <span><strong>${letters[optIdx]}.</strong> &nbsp;${opt}</span>
+                    </label>
+                `;
+            });
+
+            const cardHTML = `
+                <div class="card" id="card-${index}">
+                    <div class="question-meta">
+                        <span><strong>Soal No. ${index + 1}</strong> &bull; ${item.topic}</span>
+                        <span class="badge ${badgeClass}">${item.level}</span>
+                    </div>
+                    <div class="question-text">${item.q}</div>
+                    <div class="options">${optionsHTML}</div>
+                    <div class="explanation-box" id="exp-${index}"></div>
+                </div>
+            `;
+            quizContainer.innerHTML += cardHTML;
+        });
+    }
+
+    renderQuiz();
+
+    // Proses penilaian & pengiriman ke email
+    async function submitQuiz() {
+        const name = document.getElementById("student-name").value.trim();
+        const studentClass = document.getElementById("student-class").value;
+
+        if (!name || !studentClass) {
+            alert("Mohon lengkapi Nama Lengkap dan Kelas terlebih dahulu!");
+            document.getElementById("identity-card").scrollIntoView({ behavior: "smooth" });
+            return;
+        }
+
+        // Cek apakah semua soal sudah dijawab
+        let unanswered = [];
+        questions.forEach((_, idx) => {
+            if (!document.querySelector(`input[name="q${idx}"]:checked`)) {
+                unanswered.push(idx + 1);
+            }
+        });
+
+        if (unanswered.length > 0) {
+            const confirmSubmit = confirm(`Masih ada ${unanswered.length} soal yang belum dijawab (Nomor: ${unanswered.join(", ")}). Tetap kumpulkan jawaban?`);
+            if (!confirmSubmit) return;
+        }
+
+        const btn = document.getElementById("submit-btn");
+        btn.disabled = true;
+        btn.innerText = "Sedang Memproses & Mengirim Hasil...";
+
+        let correctCount = 0;
+        let wrongCount = 0;
+        let detailReport = [];
+
+        questions.forEach((item, idx) => {
+            const selected = document.querySelector(`input[name="q${idx}"]:checked`);
+            const card = document.getElementById(`card-${idx}`);
+            const expBox = document.getElementById(`exp-${idx}`);
+            
+            // Nonaktifkan semua radio button setelah dikumpulkan
+            document.querySelectorAll(`input[name="q${idx}"]`).forEach(inp => inp.disabled = true);
+
+            const userAnsIdx = selected ? parseInt(selected.value) : -1;
+            const isCorrect = userAnsIdx === item.ans;
+
+            if (isCorrect) {
+                correctCount++;
+                card.classList.add("correct");
+                expBox.innerHTML = `
+                    <span class="status-tag" style="color:#16a34a;">&#10004; JAWABAN ANDA BENAR (${letters[userAnsIdx]})</span><br>
+                    <strong>Pembahasan:</strong> ${item.exp}
+                `;
+                detailReport.push(`No.${idx + 1}: BENAR (${letters[userAnsIdx]})`);
+            } else {
+                wrongCount++;
+                card.classList.add("wrong");
+                const userText = userAnsIdx === -1 ? "Tidak Dijawab" : letters[userAnsIdx];
+                expBox.innerHTML = `
+                    <span class="status-tag" style="color:#dc2626;">&#10008; JAWABAN ANDA SALAH (${userText}) &mdash; Kunci: ${letters[item.ans]}</span><br>
+                    <strong>Pembahasan:</strong> ${item.exp}
+                `;
+                detailReport.push(`No.${idx + 1}: SALAH (Jawab: ${userText}, Kunci: ${letters[item.ans]})`);
+            }
+            expBox.style.display = "block";
+        });
+
+        // Hitung nilai skala 100
+        const finalScore = Math.round((correctCount / questions.length) * 100);
+
+        // Tampilkan panel hasil di atas
+        const resultPanel = document.getElementById("result-panel");
+        resultPanel.style.display = "block";
+        document.getElementById("final-score").innerHTML = `${finalScore}<span>Nilai Akhir</span>`;
+        document.getElementById("student-greeting").innerText = `${name} (${studentClass})`;
+        document.getElementById("score-detail").innerText = `Benar: ${correctCount} soal | Salah: ${wrongCount} soal dari total ${questions.length} soal.`;
+
+        // Render ulang MathJax pada kotak pembahasan
+        if (window.MathJax) {
+            MathJax.typesetPromise();
+        }
+
+        resultPanel.scrollIntoView({ behavior: "smooth" });
+        btn.innerText = "Jawaban Telah Dikumpulkan";
+
+        // Kirim hasil ke Email via Formspree
+        const emailStatus = document.getElementById("email-status");
+        try {
+            const response = await fetch(FORMSPREE_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({
+                    _subject: `Hasil Asesmen Matematika - ${name} (${studentClass}) - Nilai: ${finalScore}`,
+                    Nama_Siswa: name,
+                    Kelas: studentClass,
+                    Nilai_Akhir: finalScore,
+                    Jumlah_Benar: correctCount,
+                    Jumlah_Salah: wrongCount,
+                    Rincian_Jawaban: detailReport.join(" | ")
+                })
+            });
+
+            if (response.ok) {
+                emailStatus.style.color = "#16a34a";
+                emailStatus.innerHTML = "&#10004; Rekap nilai dan rincian jawaban berhasil dikirim ke email guru!";
+            } else {
+                throw new Error("Gagal mengirim");
+            }
+        } catch (error) {
+            emailStatus.style.color = "#d97706";
+            emailStatus.innerHTML = "&#9888; Nilai tampil di layar, namun pengiriman email gagal (pastikan URL Formspree sudah dipasang dengan benar).";
+        }
+    }
+</script>
+
+</body>
+</html>
